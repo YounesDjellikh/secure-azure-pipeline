@@ -15,3 +15,20 @@
 
 **Next**
 - Day 2: FastAPI app with /health, two unit tests, Dockerfile
+
+## Day 2 - 2026-12-09: Health API and container
+
+**Done**
+- FastAPI app (`app/main.py`) with `/` (service + version) and `/health` (status + UTC time); version comes from the `APP_VERSION` environment variable
+- Tests written first (`app/tests/test_main.py`): watched them fail with `ModuleNotFoundError`, then wrote the app - 2 passed
+- Pinned dependencies in `requirements.txt` (runtime) and `requirements-dev.txt` (tests)
+- Dockerfile on `python:3.13-slim`: dependencies installed before the code is copied (layer caching), runs as non-root `appuser` (uid 10001), HEALTHCHECK on `/health`
+- `.dockerignore` keeps tests and caches out of the image; `.gitattributes` forces LF line endings
+- Proved it: `docker ps` showed `(healthy)`, `/` returned `version: local-1`, `whoami` inside the container returned `appuser`
+
+**What broke and how I fixed it**
+- Docker Desktop: "Virtual Machine Platform is not enabled". CPU virtualisation was already on in the BIOS; enabled the Windows feature in admin PowerShell (`Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform`) and restarted.
+- Pasting a long here-string into PowerShell cut off part-way; long files are now written in the editor instead.
+
+**Next**
+- Day 3: Terraform basics - resource group, remote state in an Azure Storage account, init/plan/apply/destroy
