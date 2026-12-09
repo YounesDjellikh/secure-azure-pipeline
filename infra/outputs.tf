@@ -21,3 +21,7 @@ output "log_analytics_workspace_id" {
 output "app_url" {
   value = module.app.url
 }
+
+output "container_app_name" {
+  value = module.app.container_app_name
+}

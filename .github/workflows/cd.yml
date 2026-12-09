@@ -82,18 +82,39 @@ jobs:
         run: terraform apply -input=false -lock-timeout=5m tfplan
 
       # The deploy only counts if the new version answers. Retries cover the cold start.
+      # Incident 001: a config-only change keeps the same image tag, so the old revision passed the
+      # version check before traffic moved. Now: wait until the newest revision is the ready one,
+      # then require 3 passing checks in a row.
       - name: Smoke test
         run: |
           URL="$(terraform output -raw app_url)"
+          RG="$(terraform output -raw resource_group_name)"
+          APP="$(terraform output -raw container_app_name)"
           TAG="${{ steps.image.outputs.tag }}"
-          for i in $(seq 1 12); do
-            if curl -fsS "$URL/health" > /dev/null && curl -fsS "$URL/" | grep -q "\"version\":\"$TAG\""; then
-              echo "Healthy: $URL is serving version $TAG"
-              echo "### Deployed \`$TAG\` to $URL" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
+
+          for i in $(seq 1 30); do
+            REVS="$(az resource show -g "$RG" -n "$APP" --resource-type Microsoft.App/containerApps \
+              --query "[properties.latestRevisionName, properties.latestReadyRevisionName]" -o tsv | tr '\n' '\t')"
+            LATEST="$(echo "$REVS" | cut -f1)"; READY="$(echo "$REVS" | cut -f2)"
+            if [ -n "$LATEST" ] && [ "$LATEST" = "$READY" ]; then
+              echo "Newest revision $LATEST is ready"; break
             fi
-            echo "Not ready yet (attempt $i/12), waiting 10 s..."
+            echo "Waiting for revision $LATEST to be ready (now: $READY), attempt $i/30"
             sleep 10
           done
-          echo "Smoke test failed: $URL did not serve version $TAG"
+
+          OK=0
+          for i in $(seq 1 18); do
+            if curl -fsS "$URL/health" > /dev/null && curl -fsS "$URL/" | grep -q "\"version\":\"$TAG\""; then
+              OK=$((OK + 1)); echo "Check passed ($OK/3)"
+              if [ "$OK" -ge 3 ]; then
+                echo "### Deployed \`$TAG\` (revision $LATEST) to $URL" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            else
+              OK=0; echo "Check failed (attempt $i/18) - streak reset"
+            fi
+            sleep 10
+          done
+          echo "Smoke test failed: $URL did not pass 3 checks in a row for version $TAG"
           exit 1
