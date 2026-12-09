@@ -6,6 +6,10 @@ name: cd
 on:
   push:
     branches: [main]
+    # Documentation-only changes do not need a deployment.
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
   workflow_dispatch:
     inputs:
       fault_injection:

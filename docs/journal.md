@@ -209,3 +209,14 @@
 
 **Next**
 - Day 13: README (diagram, pipeline stages, security controls, SLO, costs) and `docs/decisions.md`
+
+## Day 13 - 2026-12-09: README and decisions
+
+**Done**
+- `README.md`: what the project is, a Mermaid architecture diagram (renders on GitHub), what happens from PR to production, a table of security controls with evidence, the SLO (99% non-5xx over 30 days), cost controls, repository layout, how to run it, links to every document, and next steps. CI and CD status badges
+- `docs/decisions.md`: ten short decision records - Terraform vs Bicep, Container Apps vs App Service/AKS, keyless remote state, OIDC vs client secret, separate plan and deploy identities with the conditional RBAC role, the approval gate, commit-SHA image tags, the scanner exception policy, alerting on 5xx, and fault injection
+- `cd.yml` ignores pushes that only change `docs/**` or Markdown files, so documentation does not trigger a deployment that needs approving
+- The incident timeline now includes the alert auto-resolving at 19:40:02 and the follow-up deploy proving the smoke-test fix
+
+**Next**
+- Day 14: polish - pin GitHub Actions to commit SHAs (Node 20 deprecation warnings), the `httpx2` deprecation, pass the deployed image tag to the PR plan, Dependabot, record a short demo

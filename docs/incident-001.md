@@ -34,6 +34,8 @@ container logs and the change was rolled back through the same pipeline.
 | 19:28:12 | Revision `ca-secureapi-dev--0000002` created and given 100% of traffic |
 | 19:28:30 | **Impact ends** |
 | 19:30:33 | Verified: 5/5 requests to `/` returned 200 |
+| 19:40:02 | Alert auto-resolved: "Resolved: Sev1 ... alert-secureapi-dev-http-5xx" email received |
+| 19:44 | Follow-up deploy (PR #14) proved the smoke-test fix: it waited for revision `--0000003` while `--0000002` was still serving, then passed 3 checks in a row |
 
 Time to detect: about 5 minutes. Time to recover: about 10 minutes from impact, about 5 minutes from the alert.
 
