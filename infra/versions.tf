@@ -21,4 +21,8 @@ terraform {
 
 provider "azurerm" {
   features {}
+
+  # The CI identity is Reader-only and cannot register Azure resource providers.
+  # The providers this project needs are registered once, by hand.
+  resource_provider_registrations = "none"
 }
