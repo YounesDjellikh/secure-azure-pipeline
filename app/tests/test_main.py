@@ -15,3 +15,8 @@ def test_root_reports_version():
     response = client.get("/")
     assert response.status_code == 200
     assert "version" in response.json()
+
+
+def test_root_links_to_docs():
+    response = client.get("/")
+    assert response.json()["docs"] == "/docs"
