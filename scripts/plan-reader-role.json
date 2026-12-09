@@ -1,0 +1,15 @@
+{
+  "Name": "Terraform Plan Reader (secure-api)",
+  "IsCustom": true,
+  "Description": "Extra read actions that terraform plan needs on top of Reader (found in incident with PR #14). Used by the PR plan identity gh-secureapi-plan.",
+  "Actions": [
+    "Microsoft.App/containerApps/listSecrets/action",
+    "Microsoft.OperationalInsights/workspaces/sharedKeys/action"
+  ],
+  "NotActions": [],
+  "DataActions": [],
+  "NotDataActions": [],
+  "AssignableScopes": [
+    "/subscriptions/97655e67-abb1-4534-8654-d9e7e23ab176"
+  ]
+}
