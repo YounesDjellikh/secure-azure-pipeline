@@ -15,3 +15,9 @@ variable "location" {
   type        = string
   default     = "uksouth"
 }
+
+variable "image_tag" {
+  description = "Tag of the secure-api image in the registry; also passed to the app as APP_VERSION"
+  type        = string
+  default     = "v1"
+}
