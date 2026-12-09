@@ -204,6 +204,8 @@
 - The deployment smoke test gave a **false pass**: a configuration-only change keeps the same image tag, so the old healthy revision answered with the right version before traffic moved. Fix: the smoke test now waits until the newest revision is the ready one, then needs 3 passing checks in a row
 - Log Analytics had not ingested any logs yet (new workspace), so KQL returned nothing; `az containerapp logs show` (live stream) found the cause straight away. The runbook lists both
 - I pasted KQL into PowerShell at first - KQL runs in the Log Analytics query editor or through `az monitor log-analytics query`, not as shell commands
+- The PR `terraform-plan` check failed for the first time with resources deployed: `AuthorizationFailed ... Microsoft.App/containerApps/listSecrets/action`. Reader is not enough once there is something to refresh. Added a custom role "Terraform Plan Reader (secure-api)" (`scripts/plan-reader-role.json`) with only the two extra read actions, instead of upgrading to Contributor; recorded in `docs/security-exceptions.md`
+- Known gap: the PR plan uses the default `image_tag` (`v1`), so while dev is deployed it shows an image change. Fix in polish: read the deployed tag and pass it to the PR plan
 
 **Next**
 - Day 13: README (diagram, pipeline stages, security controls, SLO, costs) and `docs/decisions.md`
