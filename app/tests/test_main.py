@@ -20,3 +20,8 @@ def test_root_reports_version():
 def test_root_links_to_docs():
     response = client.get("/")
     assert response.json()["docs"] == "/docs"
+
+
+def test_root_reports_environment():
+    response = client.get("/")
+    assert response.json()["environment"] == "local"

@@ -148,3 +148,22 @@
 
 **Next**
 - Day 9: `cd.yml` - separate deploy identity, environment approval, build/push and apply on merge to `main`
+
+## Day 9 - 2026-12-09: Continuous deployment with an approval gate
+
+**Done**
+- Second, separate identity `gh-secureapi-deploy`, created by `scripts/bootstrap-deploy-identity.ps1` (repeatable, safe to re-run):
+  - `Contributor` on the subscription, `Storage Blob Data Contributor` on the state account
+  - `Role Based Access Control Administrator` with an ABAC condition: it may grant or remove only `AcrPull` and `Key Vault Secrets Officer`. A stolen deploy token still cannot make anyone Owner
+  - Federated credential trusted only for the GitHub environment `dev`
+- GitHub environment `dev`: a required reviewer (me) and a branch policy so only `main` can deploy; the environment's `AZURE_CLIENT_ID` overrides the repository's read-only plan identity
+- `.github/workflows/cd.yml` on push to `main`: waits for approval, OIDC login, `terraform apply -target=module.platform` (no-op once the registry exists), builds and pushes the image tagged with the short commit SHA, plans and applies with `image_tag=<sha>`, then a smoke test that retries until `/health` answers and `/` reports the new version
+- The Key Vault Secrets Officer role is now an explicit variable (my object ID) instead of "whoever runs Terraform", so it no longer moves between me and the pipeline
+- First deploy (run 48366180360): approved in GitHub, completed in 8 min 10 s, live at the Container Apps URL serving `{"version":"fb03134"}` - the commit that was merged
+
+**What broke and how I fixed it**
+- gitleaks blocked the PR: `generic-api-key` on `$kvSecretsId = '<GUID>'`. A false positive - it is Azure's public built-in role ID - triggered by the word "Secrets" next to a long random-looking value. Renamed the variables to `...RoleDefId` rather than suppressing the rule, then amended the commit and force-pushed with `--force-with-lease`, because gitleaks scans every commit in the PR, not just the final files. With a real secret: rewrite the history AND rotate the secret
+- The pipeline sat at "waiting" until the deployment was approved in the GitHub UI - that is the gate working
+
+**Next**
+- Destroy the dev environment. Day 10: team Git practice - two branches change the same file, create and resolve a merge conflict, review a PR
