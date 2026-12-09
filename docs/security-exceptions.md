@@ -27,6 +27,12 @@ for decisions that are written down. Reviewed: 2026-12-09.
 | CKV_AZURE_189 | Key Vault | Public network access enabled | Same as above | Same as above |
 | CKV2_AZURE_32 | Key Vault | No private endpoint | Needs a VNet and private DNS zone | Planned improvement |
 
+## Identity permissions accepted beyond the minimum
+
+| Identity | Extra permission | Why | Mitigation |
+|---|---|---|---|
+| `gh-secureapi-plan` (PR plans) | Custom role "Terraform Plan Reader (secure-api)": `Microsoft.App/containerApps/listSecrets/action`, `Microsoft.OperationalInsights/workspaces/sharedKeys/action` | `terraform plan` refreshes deployed resources and Azure treats these two reads as actions, so Reader alone failed (PR #14) | The app keeps no secrets in Container App settings (secrets belong in Key Vault); the identity is trusted only for pull requests from this repository, not forks; no write actions |
+
 ## Review rule
 
 An accepted finding is re-checked when the environment changes (for example a production
