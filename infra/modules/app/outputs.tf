@@ -5,3 +5,7 @@ output "url" {
 output "container_app_name" {
   value = azurerm_container_app.api.name
 }
+
+output "container_app_id" {
+  value = azurerm_container_app.api.id
+}

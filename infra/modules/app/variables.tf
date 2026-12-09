@@ -38,6 +38,17 @@ variable "app_version" {
   type        = string
 }
 
+variable "app_environment" {
+  description = "Environment name passed to the app as APP_ENV"
+  type        = string
+}
+
+variable "fault_injection" {
+  description = "Game-day switch: when true the app's main endpoint returns HTTP 500"
+  type        = bool
+  default     = false
+}
+
 variable "tags" {
   description = "Tags applied to every resource"
   type        = map(string)

@@ -81,6 +81,17 @@ resource "azurerm_container_app" "api" {
         value = var.app_version
       }
 
+      env {
+        name  = "APP_ENV"
+        value = var.app_environment
+      }
+
+      # Game-day switch (see app/main.py). Normally false.
+      env {
+        name  = "FAULT_INJECTION"
+        value = tostring(var.fault_injection)
+      }
+
       liveness_probe {
         transport = "HTTP"
         path      = "/health"

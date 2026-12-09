@@ -22,6 +22,18 @@ variable "kv_secrets_officer_object_id" {
   default     = "43012767-643a-4126-ae4f-136cbbd8ee53"
 }
 
+variable "alert_email" {
+  description = "Email address for alerts. Supplied as TF_VAR_alert_email from a GitHub secret; never committed."
+  type        = string
+  sensitive   = true
+}
+
+variable "fault_injection" {
+  description = "Game-day switch: when true the app's main endpoint returns HTTP 500 (see docs/runbook.md)"
+  type        = bool
+  default     = false
+}
+
 variable "image_tag" {
   description = "Tag of the secure-api image in the registry; also passed to the app as APP_VERSION"
   type        = string

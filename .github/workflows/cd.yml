@@ -7,6 +7,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      fault_injection:
+        description: "Game-day drill: make the main endpoint return HTTP 500 (see docs/runbook.md)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -29,6 +34,7 @@ jobs:
       ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }} # environment variable: the deploy identity
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }} # personal data, kept out of the repo
     defaults:
       run:
         working-directory: infra
@@ -66,7 +72,11 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
       - name: terraform plan
-        run: terraform plan -input=false -no-color -lock-timeout=5m -var "image_tag=${{ steps.image.outputs.tag }}" -out=tfplan
+        run: >-
+          terraform plan -input=false -no-color -lock-timeout=5m
+          -var "image_tag=${{ steps.image.outputs.tag }}"
+          -var "fault_injection=${{ inputs.fault_injection == true }}"
+          -out=tfplan
 
       - name: terraform apply
         run: terraform apply -input=false -lock-timeout=5m tfplan
