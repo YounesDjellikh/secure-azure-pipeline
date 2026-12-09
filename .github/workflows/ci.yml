@@ -38,6 +38,50 @@ jobs:
       - name: Unit tests
         run: pytest -q
 
+  iac-scan:
+    name: iac-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # Checkov fails on any finding that is not fixed or skipped with a written reason
+      # (see docs/security-exceptions.md).
+      - name: Checkov (Terraform security scan)
+        run: |
+          docker run --rm -v "${{ github.workspace }}/infra:/tf" bridgecrew/checkov:3 \
+            -d /tf --framework terraform --compact --quiet
+
+  image-scan:
+    name: image-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the image
+        run: docker build -t secure-api:ci app
+
+      # Block HIGH and CRITICAL vulnerabilities that already have a fix available.
+      - name: Trivy (container image scan)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 \
+            image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress secure-api:ci
+
+  secret-scan:
+    name: secret-scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # gitleaks lists the PR's commits
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # full history, so a secret added and then deleted is still caught
+
+      - name: gitleaks (secret scan)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   terraform-plan:
     name: terraform-plan
     runs-on: ubuntu-latest

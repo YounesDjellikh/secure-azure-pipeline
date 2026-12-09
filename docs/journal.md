@@ -106,3 +106,22 @@
 
 **Next**
 - Day 7: `ci.yml` - lint, unit tests, terraform fmt/validate/plan with the plan posted as a PR comment
+
+## Day 7 - 2026-12-09: CI pipeline on every pull request
+
+**Done**
+- `.github/workflows/ci.yml`, triggered on pull requests into `main`, two parallel jobs:
+  - `app-tests`: Python 3.13 with pip cache, `ruff check` (lint), `pytest`
+  - `terraform-plan`: OIDC login with the read-only plan identity (`ARM_USE_OIDC` plus client, tenant and subscription IDs from repository variables), `fmt -check`, `init` against the remote state, `validate`, `plan`
+- The plan is posted as a PR comment by `actions/github-script`; a hidden marker means the same comment is updated on each push instead of adding a new one
+- `concurrency` per PR cancels older runs, so two plans never fight over the state lock
+- `resource_provider_registrations = "none"` in the azurerm provider: the CI identity is Reader-only and cannot register resource providers, and the ones the project needs were registered by hand
+- Removed the Day 6 `oidc-login-test.yml`; `ci.yml` now covers the login
+- First run green: `app-tests` 13 s, `terraform-plan` 36 s, bot comment "Plan: 11 to add, 0 to change, 0 to destroy" (correct - nothing is deployed)
+- Made both checks mandatory in the `protect-main` ruleset (`required_status_checks`, branch must be up to date), so a PR cannot be merged unless lint, tests and plan pass
+
+**What broke and how I fixed it**
+- Looking up the ruleset ID returned nothing, so the update went to `/rulesets/` and failed with 404: in Windows PowerShell 5.1, `ConvertFrom-Json` does not unroll a JSON array in the pipeline, so `Where-Object` saw one object. Used `gh api --jq` to get the ID instead
+
+**Next**
+- Day 8: security gates - Checkov (IaC), Trivy (image), gitleaks (secrets); make one fail on purpose, then fix or justify it

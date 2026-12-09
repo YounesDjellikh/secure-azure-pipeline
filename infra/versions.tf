@@ -20,7 +20,12 @@ terraform {
 }
 
 provider "azurerm" {
-  features {}
+  features {
+    key_vault {
+      # Purge protection is on, so a deleted vault cannot be purged; leave it soft-deleted.
+      purge_soft_delete_on_destroy = false
+    }
+  }
 
   # The CI identity is Reader-only and cannot register Azure resource providers.
   # The providers this project needs are registered once, by hand.
