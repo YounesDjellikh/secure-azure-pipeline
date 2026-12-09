@@ -47,3 +47,7 @@ terraform.rc
 .venv/
 __pycache__/
 .pytest_cache/
+
+# Terraform plan files
+tfplan
+*.tfplan
