@@ -46,5 +46,17 @@ module "app" {
   acr_login_server           = module.platform.acr_login_server
   container_image            = "${module.platform.acr_login_server}/secure-api:${var.image_tag}"
   app_version                = var.image_tag
+  app_environment            = var.environment
+  fault_injection            = var.fault_injection
   tags                       = local.tags
+}
+
+module "monitoring" {
+  source = "./modules/monitoring"
+
+  name_prefix         = local.name_prefix
+  resource_group_name = azurerm_resource_group.main.name
+  container_app_id    = module.app.container_app_id
+  alert_email         = var.alert_email
+  tags                = local.tags
 }

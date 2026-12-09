@@ -167,3 +167,23 @@
 
 **Next**
 - Destroy the dev environment. Day 10: team Git practice - two branches change the same file, create and resolve a merge conflict, review a PR
+
+## Day 10 - 2026-12-09: Team Git workflow - merge conflict and code review
+
+**Done**
+- Simulated two teammates: `feat/root-environment` (PR #11) added an `environment` field to `/`, and `feat/root-docs-link` (PR #12) added a `docs` link - both branched from `main` and both changed the same `return` line and the end of the test file
+- PR #11 merged first; GitHub then reported PR #12 as `mergeable: CONFLICTING` (`mergeStateStatus: DIRTY`)
+- Resolved it locally: `git fetch origin` + `git merge origin/main`, conflicts in `app/main.py` and `app/tests/test_main.py`. Kept both features (one combined `return`, both tests), removed every conflict marker, ran `pytest` (4 passed) and `ruff` before committing the merge
+- Code review on PR #12 (teammate role):
+  - Found that PR #11 had merged a `return` line with 8-space indentation, a missing blank line and an over-long line - `ruff check` did not catch formatting. Fix: `ruff format`, and a new `ruff format --check` step in CI so formatting is enforced, not left to reviewers
+  - The docs test only compared the string `/docs`; it now also requests `/docs` and expects 200, so it tests behaviour
+- Merging too early was refused ("base branch policy prohibits the merge") because the checks had not started yet; merged once all 5 were green
+- Cancelled the two `cd` runs triggered by these merges instead of approving them - a small text change did not need a full Azure rebuild. The approval gate makes that a deliberate decision
+
+**Notes for later**
+- `StarletteDeprecationWarning`: `httpx` with `starlette.testclient` is deprecated in favour of `httpx2` (after the Day 8 FastAPI upgrade). Tidy in Week 3 polish
+
+**Week 2 done when** - met: a PR shows green checks and a Terraform plan; merging deploys automatically (after approval) with no secrets stored in GitHub.
+
+**Next**
+- Week 3, Day 11: monitoring - container logs in Log Analytics, an Azure Monitor alert, an SLO in the README
