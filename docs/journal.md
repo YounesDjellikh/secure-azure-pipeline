@@ -32,3 +32,22 @@
 
 **Next**
 - Day 3: Terraform basics - resource group, remote state in an Azure Storage account, init/plan/apply/destroy
+
+## Day 3 - 2026-12-09: Terraform and remote state
+
+**Done**
+- Bootstrapped the state storage by hand with the Azure CLI (Terraform cannot create the storage that holds its own state): `rg-tfstate`, storage account `sttfstate95292` (Standard_LRS, TLS 1.2 minimum, HTTPS only, no public blob access), container `tfstate`
+- Gave myself `Storage Blob Data Contributor` on the account and used `--auth-mode login` / `use_azuread_auth`, so no storage keys are used anywhere
+- First Terraform: `azurerm` provider 4.81.0 (pinned by `.terraform.lock.hcl`), variables, locals for naming and tags, resource group `rg-secureapi-dev`, one output
+- Ran init, fmt, validate, plan (saved to a file), apply - "1 added"
+- Migrated the local state into Azure with `terraform init -migrate-state` and a partial backend config (`backend.hcl`); the blob `secure-api/dev.tfstate` appeared and `terraform plan` said "No changes", which proved the remote state works. Terraform now takes a lease (lock) on the state for every run
+- `terraform destroy` removed the resource group; the state storage stays because Terraform does not manage it
+
+**What broke and how I fixed it**
+- Pasted the Terraform files into the wrong names (skipped one file); Terraform reads every `.tf` file, so it would have run, but I renamed them so file names match their contents
+- First `terraform plan` sat silent for several minutes: azurerm registers Azure resource providers on a new subscription the first time it runs
+- `terraform init -backend-config=backend.hcl` failed with "No positional arguments are expected": PowerShell 5.1 splits `-flag=file.ext` at the dot; quoting the whole argument fixed it
+- The Terraform `.gitignore` template does not ignore a plan file called `tfplan`; added `tfplan` and `*.tfplan`, because plan files can contain sensitive values
+
+**Next**
+- Day 4: Container Registry, Log Analytics workspace and Key Vault in Terraform, split into a module
