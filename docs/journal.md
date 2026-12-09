@@ -51,3 +51,39 @@
 
 **Next**
 - Day 4: Container Registry, Log Analytics workspace and Key Vault in Terraform, split into a module
+
+## Day 4 - 2026-12-09: Platform module (ACR, Log Analytics, Key Vault)
+
+**Done**
+- First Terraform module, `infra/modules/platform` (inputs, resources, outputs), called from the root with values from locals and `data.azurerm_client_config`
+- Container Registry (Basic, admin user disabled - no shared password), Log Analytics workspace (30-day retention, 0.5 GB/day ingestion cap for cost control), Key Vault (RBAC authorisation, purge protection off and 7-day soft delete so the dev vault can be rebuilt)
+- `random_string` suffix so ACR and Key Vault names are globally unique; it lives in state, so names stay stable between runs
+- Least privilege: Terraform grants my user only `Key Vault Secrets Officer` on the vault, not Owner or Key Vault Administrator
+- Proved it: `terraform apply` created 6 resources; Terraform built the registry, vault and workspace in parallel and the role assignment after the vault, from the references alone. Wrote and read back a test secret using only the RBAC role
+- `terraform destroy` removed all 6 resources
+
+**Notes for later**
+- The plan shows `public_network_access_enabled = true` on the registry and the vault. Fine for a dev project; expect Checkov to flag it on Day 8, then fix it or record why it is accepted
+
+**Next**
+- Day 5: Container App, push the image to ACR by hand, reach the URL, then destroy and rebuild from scratch to prove it is repeatable
+
+## Day 5 - 2026-12-09: Container App - live URL from code
+
+**Done**
+- New `infra/modules/app`: Container Apps environment (consumption, logs to Log Analytics), user-assigned managed identity with only `AcrPull` on the registry, and the Container App (HTTPS ingress to port 8000, `/health` liveness and readiness probes, scale to zero, `APP_VERSION` from the image tag)
+- The app pulls its private image with its own identity - no registry password anywhere
+- Bootstrap order from an empty subscription: `terraform apply -target=module.platform` (registry must exist first), `az acr login` + `docker push` of `secure-api:v1`, then a full `terraform apply`
+- Live in Azure: `/health` returned `{"status":"ok"}`, `/` returned `version: v1`, `/docs` returned 200
+- `terraform destroy` removed all 11 resources; only the state storage remains
+
+**What broke and how I fixed it**
+- `Microsoft.App` was not registered on the subscription; registered it with `az provider register --namespace Microsoft.App --wait` before applying
+- Role assignments take time to reach every Azure service; a `time_sleep` of 60 s after the `AcrPull` assignment stops the first image pull failing with "unauthorized"
+- Configuration drift: after the first apply, `terraform plan` wanted to remove a "Consumption" workload profile that Azure adds automatically - a perpetual diff. Declared the profile in the environment and `workload_profile_name` on the app; the next plan said "No changes"
+- Destroy took 24 minutes: the Container Apps environment is slow to delete and the Key Vault purge took 10 minutes. Plan for this at the end of a session
+
+**Week 1 done when** - met: `terraform apply` from an empty subscription produced a working URL, and `terraform destroy` removed everything.
+
+**Next**
+- Week 2, Day 6: OIDC between GitHub and Azure (federated credential, least-privilege role) and a first workflow login test

@@ -17,3 +17,7 @@ output "key_vault_uri" {
 output "log_analytics_workspace_id" {
   value = module.platform.log_analytics_workspace_id
 }
+
+output "app_url" {
+  value = module.app.url
+}

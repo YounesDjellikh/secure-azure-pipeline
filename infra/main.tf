@@ -34,3 +34,17 @@ module "platform" {
   kv_admin_object_id  = data.azurerm_client_config.current.object_id
   tags                = local.tags
 }
+
+module "app" {
+  source = "./modules/app"
+
+  name_prefix                = local.name_prefix
+  location                   = azurerm_resource_group.main.location
+  resource_group_name        = azurerm_resource_group.main.name
+  log_analytics_workspace_id = module.platform.log_analytics_workspace_id
+  acr_id                     = module.platform.acr_id
+  acr_login_server           = module.platform.acr_login_server
+  container_image            = "${module.platform.acr_login_server}/secure-api:${var.image_tag}"
+  app_version                = var.image_tag
+  tags                       = local.tags
+}
