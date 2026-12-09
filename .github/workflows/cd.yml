@@ -1,0 +1,89 @@
+name: cd
+
+# Deploys to the dev environment after a merge to main.
+# The job targets the GitHub environment "dev", which needs a reviewer's approval before it starts.
+# Only that environment is trusted by the deploy identity in Azure (OIDC federated credential).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never run two deployments at once, and never cancel one half-way through.
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy-dev
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write # OIDC login to Azure - no stored secret
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }} # environment variable: the deploy identity
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+
+      - name: Log in to Azure with OIDC (for the registry push)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: terraform init
+        run: terraform init -input=false -backend-config=backend.hcl
+
+      # The registry has to exist before an image can be pushed to it.
+      # On a normal deploy this is a no-op; on the first deploy it creates the platform.
+      - name: Ensure the platform (registry, Key Vault, logs) exists
+        run: terraform apply -input=false -auto-approve -lock-timeout=5m -target=module.platform
+
+      - name: Build and push the image (tagged with the commit)
+        id: image
+        run: |
+          TAG="${GITHUB_SHA::7}"
+          ACR="$(terraform output -raw acr_login_server)"
+          az acr login --name "${ACR%%.*}"
+          docker build -t "$ACR/secure-api:$TAG" ../app
+          docker push "$ACR/secure-api:$TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: terraform plan
+        run: terraform plan -input=false -no-color -lock-timeout=5m -var "image_tag=${{ steps.image.outputs.tag }}" -out=tfplan
+
+      - name: terraform apply
+        run: terraform apply -input=false -lock-timeout=5m tfplan
+
+      # The deploy only counts if the new version answers. Retries cover the cold start.
+      - name: Smoke test
+        run: |
+          URL="$(terraform output -raw app_url)"
+          TAG="${{ steps.image.outputs.tag }}"
+          for i in $(seq 1 12); do
+            if curl -fsS "$URL/health" > /dev/null && curl -fsS "$URL/" | grep -q "\"version\":\"$TAG\""; then
+              echo "Healthy: $URL is serving version $TAG"
+              echo "### Deployed \`$TAG\` to $URL" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Not ready yet (attempt $i/12), waiting 10 s..."
+            sleep 10
+          done
+          echo "Smoke test failed: $URL did not serve version $TAG"
+          exit 1

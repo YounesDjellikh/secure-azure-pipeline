@@ -31,7 +31,7 @@ module "platform" {
   location            = azurerm_resource_group.main.location
   resource_group_name = azurerm_resource_group.main.name
   tenant_id           = data.azurerm_client_config.current.tenant_id
-  kv_admin_object_id  = data.azurerm_client_config.current.object_id
+  kv_admin_object_id  = var.kv_secrets_officer_object_id
   tags                = local.tags
 }
 

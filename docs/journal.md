@@ -125,3 +125,26 @@
 
 **Next**
 - Day 8: security gates - Checkov (IaC), Trivy (image), gitleaks (secrets); make one fail on purpose, then fix or justify it
+
+## Day 8 - 2026-12-09: Security gates (Checkov, Trivy, gitleaks)
+
+**Done**
+- Ran all three scanners locally first (in Docker) to see the real findings before adding them to CI
+- **Trivy (image)**: 14 HIGH findings with fixes available. Three causes, three fixes:
+  - Starlette 0.41.3 had 3 HIGH CVEs (DoS, SSRF) because FastAPI was pinned old on Day 2. Upgraded to FastAPI 0.166.0 / Starlette 1.10.0 / uvicorn 0.56.0 (and pytest 9.2.0, httpx 0.29.0); tests still pass. Lesson: pinning makes builds repeatable, but pins must be updated
+  - Debian packages (glibc, OpenSSL, zstd) were behind: `apt-get upgrade` in the Dockerfile
+  - pip's vendored msgpack/urllib3 and setuptools: removed pip and setuptools from the runtime image - the running app never needs a package manager
+  - Result: 0 HIGH/CRITICAL, container still healthy
+- **gitleaks (secrets)**: 15 commits, no leaks
+- **Checkov (Terraform)**: 13 findings, each fixed or accepted in writing:
+  - Fixed: Key Vault purge protection (CKV_AZURE_110, CKV_AZURE_42). The random name suffix means rebuilds never clash with a soft-deleted vault, and destroys no longer wait about 10 minutes for a purge (`purge_soft_delete_on_destroy = false`)
+  - Accepted: 11 findings - Premium-only registry features, Defender scanning (compensating control: Trivy in CI), and public network access / private endpoints (needs a VNet; access is Entra ID + RBAC only). Each has an inline `#checkov:skip` reason and a row in `docs/security-exceptions.md`
+  - Result: 5 passed, 0 failed, 11 skipped
+- CI now has 5 required checks: `app-tests`, `iac-scan`, `image-scan`, `secret-scan`, `terraform-plan`. All green on the first run (PR #8)
+- **Deliberate failure**: PR #9 turned on the registry admin user. `iac-scan` failed with CKV_AZURE_137 "Ensure ACR admin account is disabled", and `gh pr merge` was refused: "the base branch policy prohibits the merge". Closed the PR without merging
+
+**What broke and how I fixed it**
+- Nothing broke in CI; the work was triage. Main lesson: a scanner is only useful once every finding has an owner and a decision
+
+**Next**
+- Day 9: `cd.yml` - separate deploy identity, environment approval, build/push and apply on merge to `main`
