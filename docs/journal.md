@@ -87,3 +87,22 @@
 
 **Next**
 - Week 2, Day 6: OIDC between GitHub and Azure (federated credential, least-privilege role) and a first workflow login test
+
+## Day 6 - 2026-12-09: GitHub to Azure with OIDC (no secrets)
+
+**Done**
+- Entra ID app registration and service principal `gh-secureapi-plan`, used only by pull-request checks
+- Least privilege: `Reader` on the subscription (can look, cannot change) and `Storage Blob Data Contributor` on the Terraform state account only (so `terraform plan` can lock and read state)
+- Federated credential: Azure trusts GitHub's short-lived OIDC token only when the subject is this repository's pull requests. No client secret exists anywhere
+- GitHub repository variables (not secrets - they are IDs, not passwords): `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`
+- `.github/workflows/oidc-login-test.yml` with `permissions: id-token: write` and `azure/login`
+- Positive test: the PR run logged in ("Subscription is set successfully") and could list `rg-tfstate`
+- Negative test: a manual `workflow_dispatch` run from the same branch was refused with `AADSTS700213` (subject `...:ref:refs/heads/feat/oidc-login`), which proves only pull requests can use this identity
+
+**What broke and how I fixed it**
+- First run: "The job was not started because your account is locked due to a billing issue". Nothing was owed (GitHub Free, $0 usage); an old card had failed GitHub's authorisation hold. Replacing the payment method unlocked Actions
+- `AADSTS700213` on the first real login: GitHub now sends the subject with immutable IDs (`repo:YounesDjellikh@86576600/secure-azure-pipeline@1489857421:pull_request`), not just names. Updated the federated credential to match exactly. Using IDs means a deleted and re-created repo with the same name cannot reuse the trust
+- `azure/login@v2` shows a Node.js 20 deprecation warning; review the action version when pinning actions on Day 14
+
+**Next**
+- Day 7: `ci.yml` - lint, unit tests, terraform fmt/validate/plan with the plan posted as a PR comment
