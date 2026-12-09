@@ -10,7 +10,12 @@ app = FastAPI(title="secure-azure-pipeline", version=APP_VERSION)
 
 @app.get("/")
 def root() -> dict:
-        return {"service": "secure-azure-pipeline", "version": APP_VERSION, "environment": APP_ENV}
+    return {
+        "service": "secure-azure-pipeline",
+        "version": APP_VERSION,
+        "environment": APP_ENV,
+        "docs": "/docs",
+    }
 
 
 @app.get("/health")
