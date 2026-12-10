@@ -220,3 +220,13 @@
 
 **Next**
 - Day 14: polish - pin GitHub Actions to commit SHAs (Node 20 deprecation warnings), the `httpx2` deprecation, pass the deployed image tag to the PR plan, Dependabot, record a short demo
+
+## Day 14 - 2026-12-10: polish
+
+**Done**
+- Every GitHub Action is pinned to a full commit SHA, with the version in a comment. A tag can be moved to point at different code; a SHA cannot
+- Moved the three actions that still ran on Node 20 to their Node 24 majors: `azure/login` v3, `hashicorp/setup-terraform` v4, `gitleaks/gitleaks-action` v3. I read each release note first: none changed inputs. Kept `actions/github-script` on v8, because v9 changes how scripts load modules and our plan-comment script would need rewriting
+- Tests: replaced `httpx` with `httpx2`. Starlette's test client warned that `httpx` is deprecated; the 6 tests now pass with no warnings
+- The PR plan now uses the image tag that is deployed: a new `image_tag` output is read from the state before planning (falls back to `v1` before the first deploy). This closes the known gap from Day 12, where every PR showed an image change
+- Dependabot (`.github/dependabot.yml`): weekly grouped PRs for GitHub Actions, the Python packages and the Docker base image. The `terraform-plan` job is skipped for Dependabot PRs, because those runs get no OIDC token or secrets; Terraform providers stay manual for that reason
+- Checked locally before pushing: actionlint, terraform fmt and validate, ruff, pytest (6 passed, no warnings), gitleaks (no leaks)

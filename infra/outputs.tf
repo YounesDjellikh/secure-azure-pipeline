@@ -25,3 +25,8 @@ output "app_url" {
 output "container_app_name" {
   value = module.app.container_app_name
 }
+
+# Read by the PR pipeline so its plan uses the image that is deployed now.
+output "image_tag" {
+  value = var.image_tag
+}
