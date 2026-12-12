@@ -10,6 +10,11 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    ignore:
+      # github-script v9 is ESM-only: the plan-comment step uses require(), and the
+      # terraform-plan job is skipped for Dependabot, so CI would not catch the break.
+      - dependency-name: actions/github-script
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: pip
     directory: /app
